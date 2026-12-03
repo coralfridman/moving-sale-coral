@@ -1,0 +1,1 @@
+import {products,fail} from '@/lib/db';export async function GET(){try{return Response.json({items:await products()},{headers:{'Cache-Control':'no-store'}})}catch(e){return fail(e)}}

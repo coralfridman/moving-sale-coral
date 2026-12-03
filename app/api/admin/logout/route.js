@@ -1,0 +1,1 @@
+import {sameOrigin,clearSessionCookie} from '@/lib/auth';export async function POST(req){if(!sameOrigin(req))return Response.json({error:'בקשה לא מורשית'},{status:403});const r=Response.json({ok:true});clearSessionCookie(r);return r}

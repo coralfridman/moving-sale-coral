@@ -1,0 +1,1 @@
+import './style.css';export const metadata={title:'אני עוברת דירה — פריטים למכירה',description:'אני עוברת דירה ומציעה פריטים מהבית שלי למכירה'};export default function Layout({children}){return <html lang="he" dir="rtl"><body>{children}</body></html>}
