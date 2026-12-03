@@ -9,8 +9,10 @@ export async function POST(req){
   const form=await req.formData(),id=String(form.get('id')||''),file=form.get('file');
   if(!/^[a-z0-9-]{1,60}$/.test(id)||!file||typeof file.arrayBuffer!=='function'||
    file.size>5242880||file.size<1||!['image/jpeg','image/png','image/webp'].includes(file.type))return Response.json({error:'יש לבחור תמונת JPG, PNG או WebP עד 5MB'},{status:400});
-  const c=db();const {data:item,error:readError}=await c.from('items').select('photos').eq('id',id).single();
+  const c=db();const {data:adminData,error:readError}=await c.rpc('admin_sale_data',{p_secret:adminSecret()});
   if(readError)throw readError;
+  const item=(adminData.items||[]).find(x=>x.id===id);
+  if(!item)return Response.json({error:'הפריט לא נמצא'},{status:404});
   if((item.photos||[]).length>=15)return Response.json({error:'אפשר להעלות עד 15 תמונות לפריט'},{status:400});
   const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];
   const uploaded=await put('sale-items/'+id+'/'+crypto.randomUUID()+'.'+ext,file,{access:'public',contentType:file.type,addRandomSuffix:false});
