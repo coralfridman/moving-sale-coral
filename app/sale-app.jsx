@@ -1,15 +1,17 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import {money,statuses} from '@/lib/catalog.mjs';
-const cats=['הכול','ריהוט','חשמל','אחר'];
+const defaultCats=['ריהוט','חשמל','אחר'];
 const spriteFor={sofa:[0,1],tv:[2],soundbar:[3],fridge:[4],oven:[5],table:[6],chairs:[7],desk:[8]};
-function itemPhotos(item){return item.photos?.length?item.photos:(spriteFor[item.id]||[]).map(n=>'sprite:'+n)}
+function itemPhotos(item){return item.photos?.length?item.photos:(item.legacy_photo===false?[]:(spriteFor[item.id]||[]).map(n=>'sprite:'+n))}
 function Picture({item,big=false,index=0}){const [broken,setBroken]=useState(false);const file=itemPhotos(item)[index];if(file?.startsWith('sprite:')){const n=Number(file.slice(7));return <div role="img" aria-label={item.name} className={big?'picture big':'picture'} style={{backgroundImage:"url('/photos/sale_photos_sprite.webp')",backgroundSize:'300% 300%',backgroundRepeat:'no-repeat',backgroundPosition:`${(n%3)*50}% ${Math.floor(n/3)*50}%`}}/>}const src=file?(file.startsWith('http')?file:'/photos/'+file):null;return src&&!broken?<img className={big?'picture big':'picture'} src={src} alt={item.name} onError={()=>setBroken(true)}/>:<div className={big?'placeholder big':'placeholder'}><span aria-hidden="true">▧</span><span>תמונה תתווסף בקרוב</span></div>}
 async function request(path,options){const r=await fetch(path,{cache:'no-store',...options});const data=await r.json();if(!r.ok)throw Error(data.error||'שגיאה לא צפויה');return data}
 export default function SaleApp(){const [items,setItems]=useState([]),[page,setPage]=useState('home'),[selected,setSelected]=useState(null),[cat,setCat]=useState('הכול'),[q,setQ]=useState(''),[form,setForm]=useState(null),[name,setName]=useState(''),[phone,setPhone]=useState(''),[offer,setOffer]=useState(''),[message,setMessage]=useState(''),[error,setError]=useState(''),[success,setSuccess]=useState(''),[busy,setBusy]=useState(false),[photo,setPhoto]=useState(0);
 async function reload(){const d=await request('/api/items');setItems(d.items);setSelected(old=>old?d.items.find(x=>x.id===old.id)||old:old)}
 useEffect(()=>{reload().catch(e=>setError(e.message))},[]);
-const shown=useMemo(()=>items.filter(x=>(cat==='הכול'||x.category===cat)&&x.name.includes(q)),[items,cat,q]);
+const visibleItems=useMemo(()=>items.filter(x=>x.visible!==false),[items]);
+const cats=useMemo(()=>['הכול',...new Set([...defaultCats,...visibleItems.map(x=>x.category)])],[visibleItems]);
+const shown=useMemo(()=>visibleItems.filter(x=>(cat==='הכול'||x.category===cat)&&x.name.includes(q)),[visibleItems,cat,q]);
 function view(x){setSelected(x);setPhoto(0);setPage('item');window.scrollTo(0,0)}
 function showForm(type,x){setSelected(x);setForm(type);setName('');setPhone('');setOffer('');setMessage('');setError('')}
 async function submit(e){e.preventDefault();if(!selected)return;setBusy(true);setError('');try{await request('/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item_id:selected.id,type:form,person:name,phone,offer,message})});setForm(null);setSuccess('הבקשה התקבלה ונשמרה במערכת. אצור איתך קשר לאחר בדיקה.');await reload()}catch(e){setError(e.message)}finally{setBusy(false)}}
